@@ -160,6 +160,7 @@
                                 <i class="ph-bold ph-crosshair-simple text-xs" :class="{'animate-spin': isFetchingWeather}"></i>
                             </button>
                         </div>
+                        <p class="text-[9px] text-stone-400 font-bold leading-relaxed relative z-10 mb-2">定位座標會傳送至 Open-Meteo 與 Nominatim，以取得天氣和地名。</p>
                         <div class="flex items-center justify-between mb-3 relative z-10">
                             <template v-if="weatherInfo.temp !== null">
                                 <div class="flex items-center gap-3">
@@ -997,7 +998,7 @@
                                 <span class="text-sm font-bold text-muji-ink tracking-widest font-mono">API 金鑰</span>
                                 <i class="ph-fill ph-translate text-muji-tech text-lg"></i>
                             </div>
-                            <p class="text-[10px] text-stone-400 mb-4 font-bold leading-relaxed">請輸入您的 Google Gemini API Key 以啟用 AI 智慧功能。此金鑰僅會安全地儲存於您目前的裝置瀏覽器中。</p>
+                            <p class="text-[10px] text-stone-400 mb-4 font-bold leading-relaxed">請輸入 Google Gemini API 金鑰以使用 AI 功能。金鑰會保存在此瀏覽器，不會放進備份。照片翻譯與收據辨識會將您選取的影像傳送至 Google Gemini；語音辨識文字會傳送至 Google 翻譯；定位座標會傳送至天氣與地名服務。瀏覽器語音辨識的處理方式依瀏覽器而異。請勿提交不想傳送的內容。</p>
                             <div class="flex gap-2">
                                 <div class="relative flex-1 min-w-0">
                                     <input :type="showApiKey ? 'text' : 'password'" v-model="tempApiKey" placeholder="AIzaSy..." class="w-full bg-stone-50 border border-stone-200 rounded px-3 py-2.5 pr-16 text-xs font-mono shadow-inner-soft focus:border-muji-ink transition-colors outline-none text-stone-600">
@@ -1019,7 +1020,7 @@
                                 <span class="text-sm font-bold text-muji-ink tracking-widest font-mono">資料備份與還原</span>
                                 <i class="ph-fill ph-database text-muji-tech text-lg"></i>
                             </div>
-                            <p class="text-[10px] text-stone-400 mb-4 font-bold leading-relaxed">您可以將行程、記帳與保險箱等資料匯出備份，或在更換裝置時匯入還原。</p>
+                            <p class="text-[10px] text-stone-400 mb-4 font-bold leading-relaxed">備份包含行程、記帳與保險箱資料，請妥善保管。為保護金鑰，備份不包含 Gemini API 金鑰；更換裝置後請重新輸入。</p>
                             <div class="flex gap-3">
                                 <button @click="exportData" class="flex-1 py-3 bg-stone-50 rounded-xl text-stone-500 font-bold text-[11px] tracking-widest border border-stone-200 active:scale-95 shadow-sm transition-colors flex items-center justify-center gap-1.5 hover:bg-stone-100">
                                     <i class="ph-bold ph-export text-sm"></i> 匯出備份
@@ -1091,6 +1092,7 @@
                     </div>
 
                     <div class="flex-1 overflow-y-auto hide-scrollbar space-y-5 pb-6">
+                            <p class="text-[10px] text-stone-400 font-bold leading-relaxed">使用 AI 掃描時，收據照片會傳送至 Google Gemini 解析。</p>
                         <!-- ★ 恢復：雙開關設計 (個人/分帳 與 支出/收入) -->
                         <div class="grid grid-cols-2 gap-3">
                             <div class="flex bg-stone-100 p-1 rounded-xl border border-stone-200 shadow-inner-soft">
@@ -1473,6 +1475,8 @@
                             </button>
                         </div>
 
+                        <p class="text-[10px] text-stone-400 font-bold leading-relaxed">開始翻譯時，這張照片會傳送至 Google Gemini 處理。</p>
+
                         <!-- 翻譯結果區 -->
                         <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-soft relative min-h-[140px] flex flex-col">
                             <p class="text-[10px] text-stone-400 font-bold mb-3 tracking-widest font-mono flex items-center justify-between">
@@ -1681,6 +1685,56 @@
 
     <script>
         const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
+
+        // 只允許數字與四則運算的算式解析器，不執行任意 JavaScript。
+        const evaluateCalculatorExpression = (source) => {
+            const expression = String(source).replace(/\s+/g, '');
+            if (!expression) return 0;
+            const tokens = expression.match(/\d+(?:\.\d*)?|\.\d+|[()+\-*/]/g);
+            if (!tokens || tokens.join('') !== expression) throw new Error('Invalid calculator expression');
+
+            let position = 0;
+            const parseExpression = () => {
+                let value = parseTerm();
+                while (tokens[position] === '+' || tokens[position] === '-') {
+                    const operator = tokens[position++];
+                    const next = parseTerm();
+                    value = operator === '+' ? value + next : value - next;
+                }
+                return value;
+            };
+            const parseTerm = () => {
+                let value = parsePrimary();
+                while (tokens[position] === '*' || tokens[position] === '/') {
+                    const operator = tokens[position++];
+                    const next = parsePrimary();
+                    value = operator === '*' ? value * next : value / next;
+                }
+                return value;
+            };
+            const parsePrimary = () => {
+                const token = tokens[position++];
+                if (token === '+' || token === '-') {
+                    const value = parsePrimary();
+                    return token === '-' ? -value : value;
+                }
+                if (token === '(') {
+                    const value = parseExpression();
+                    if (tokens[position++] !== ')') throw new Error('Unclosed calculator expression');
+                    return value;
+                }
+                if (!token || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) {
+                    throw new Error('Invalid calculator number');
+                }
+                return Number(token);
+            };
+
+            const result = parseExpression();
+            if (position !== tokens.length || !Number.isFinite(result)) {
+                throw new Error('Invalid calculator result');
+            }
+            return result;
+        };
 
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         let audioCtx;
@@ -2209,8 +2263,7 @@
                         checklist: checklistCategories.value,
                         trips: trips.value,
                         members: vaultMembers.value,
-                        baseCurrency: baseCurrency.value,
-                        apiKey: userApiKey.value
+                        baseCurrency: baseCurrency.value
                     };
                     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
                     const url = URL.createObjectURL(blob);
@@ -2243,13 +2296,10 @@
                                 if (data.checklist) checklistCategories.value = data.checklist;
                                 if (data.members) vaultMembers.value = data.members;
                                 if (data.baseCurrency) baseCurrency.value = data.baseCurrency;
-                                if (data.apiKey) {
-                                    userApiKey.value = data.apiKey;
-                                    tempApiKey.value = data.apiKey;
-                                    localStorage.setItem('cotabi_apikey', data.apiKey);
-                                }
                                 playSound('success');
-                                showToast('資料已成功還原');
+                                showToast(data.apiKey
+                                    ? '資料已還原；為保護金鑰，請至設定重新輸入 API 金鑰'
+                                    : '資料已成功還原');
                                 showSettings.value = false; // 關閉設定面板
                             } catch (error) {
                                 playSound('error');
@@ -2359,7 +2409,7 @@
 
                 const evaluatedExpenseAmt = computed(() => {
                     let val = 0;
-                    try { val = eval(expenseCalcExpr.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
+                    try { val = evaluateCalculatorExpression(expenseCalcExpr.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
                     return Number(val) || 0;
                 });
                 const hasExpenseOperator = computed(() => /[+\-*/]/.test(expenseCalcExpr.value));
@@ -2570,11 +2620,11 @@
                 });
 
                 const calculatedResultFormatted = computed(() => {
-                   let val = 0; try { val = eval(calcExpression.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
+                   let val = 0; try { val = evaluateCalculatorExpression(calcExpression.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
                    return (val * exchangeRate.value).toLocaleString('zh-TW', { maximumFractionDigits: 1 });
                 });
                 const evaluatedBaseFormatted = computed(() => {
-                   let val = 0; try { val = eval(calcExpression.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
+                   let val = 0; try { val = evaluateCalculatorExpression(calcExpression.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
                    return val.toLocaleString('zh-TW', { maximumFractionDigits: 1 });
                 });
                 const currentDateShort = computed(() => `${new Date().getMonth()+1}月${new Date().getDate()}日`);
@@ -2982,7 +3032,7 @@
                         try {
                             let exp = expenseCalcExpr.value.replace(/[+\-*/.]$/, '');
                             if(!exp) exp = '0';
-                            expenseCalcExpr.value = eval(exp).toString();
+                            expenseCalcExpr.value = evaluateCalculatorExpression(exp).toString();
                         } catch(e) { expenseCalcExpr.value = ''; }
                     }
                     else {
@@ -3621,19 +3671,46 @@
                         if (data?.current) { 
                             weatherInfo.value.temp = Math.round(data.current.temperature_2m); 
                             weatherInfo.value.precipProb = data.daily?.precipitation_probability_max?.[0] ?? 0; 
-                            const getW = (c) => (c === 0 ? 'sunny' : ([45, 48].includes(c) ? 'fog' : ([71, 73, 75, 77, 85, 86].includes(c) ? 'snow' : 'cloudy')));
-                            weatherInfo.value.type = getW(data.current.weather_code);
-                            weatherInfo.value.desc = { sunny: '晴朗', cloudy: '多雲', rain: '有雨', snow: '下雪', fog: '起霧' }[weatherInfo.value.type];
-                            weatherInfo.value.icon = { sunny: 'ph-sun', cloudy: 'ph-cloud', rain: 'ph-cloud-rain', snow: 'ph-snowflake', fog: 'ph-cloud-fog' }[weatherInfo.value.type];
+                            const code = Number(data.current.weather_code);
+                            const getW = (weatherCode) => {
+                                if (weatherCode === 0) return 'sunny';
+                                if (weatherCode === 1 || weatherCode === 2) return 'partlyCloudy';
+                                if (weatherCode === 3) return 'cloudy';
+                                if ([45, 48].includes(weatherCode)) return 'fog';
+                                if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(weatherCode)) return 'rain';
+                                if ([71, 73, 75, 77, 85, 86].includes(weatherCode)) return 'snow';
+                                if ([95, 96, 99].includes(weatherCode)) return 'storm';
+                                return 'cloudy';
+                            };
+                            weatherInfo.value.type = getW(code);
+                            weatherInfo.value.desc = {
+                                sunny: '晴朗', partlyCloudy: '晴時多雲', cloudy: '陰天',
+                                rain: '有雨', snow: '下雪', fog: '起霧', storm: '雷雨'
+                            }[weatherInfo.value.type];
+                            weatherInfo.value.icon = {
+                                sunny: 'ph-sun', partlyCloudy: 'ph-cloud-sun', cloudy: 'ph-cloud',
+                                rain: 'ph-cloud-rain', snow: 'ph-snowflake', fog: 'ph-cloud-fog',
+                                storm: 'ph-cloud-lightning'
+                            }[weatherInfo.value.type];
                             weatherInfo.value.bgIcon = weatherInfo.value.icon;
-                            const nextH = []; 
-                            for(let i=0; i<8; i++) { 
-                                nextH.push({ 
-                                    timeStr: (new Date().getHours() + i) % 24 + ':00', 
-                                    temp: Math.round(data.hourly.temperature_2m[i]), 
-                                    precip: data.hourly.precipitation_probability[i] || 0 
-                                }); 
-                            } 
+
+                            const hourlyTimes = data.hourly?.time || [];
+                            const currentHour = String(data.current.time || '').slice(0, 13);
+                            const startIndex = hourlyTimes.findIndex(time => String(time).slice(0, 13) >= currentHour);
+                            const firstIndex = startIndex < 0 ? 0 : startIndex;
+                            const nextH = [];
+                            for (let i = 0; i < 8; i++) {
+                                const sourceIndex = firstIndex + i;
+                                const time = hourlyTimes[sourceIndex];
+                                const temperature = data.hourly?.temperature_2m?.[sourceIndex];
+                                const precipitation = data.hourly?.precipitation_probability?.[sourceIndex];
+                                if (!time || temperature == null) break;
+                                nextH.push({
+                                    timeStr: String(time).slice(11, 16),
+                                    temp: Math.round(temperature),
+                                    precip: precipitation ?? 0
+                                });
+                            }
                             weatherInfo.value.hourly = nextH; 
                         } 
                     } catch(e) {} 
@@ -3686,7 +3763,7 @@
                         try { 
                             let exp = calcExpression.value.replace(/[+\-*/.]$/, '');
                             if(!exp) exp = '0';
-                            calcExpression.value = eval(exp).toString(); 
+                            calcExpression.value = evaluateCalculatorExpression(exp).toString(); 
                         } catch(e) { calcExpression.value = ''; } 
                     } 
                     else { 
