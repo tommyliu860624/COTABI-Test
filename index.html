@@ -369,8 +369,9 @@
                                             <div @click="openSpotModal(activeDay, spot)" class="bg-white border border-stone-200 rounded-xl p-3.5 shadow-sm relative transition-all hover:border-stone-300 hover:shadow cursor-pointer group">
                                                 <!-- 統一按鈕風格 -->
                                                 <button @click.stop="openMaps(spot.mapUrl || spot.name); playSound('click')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-stone-50 border border-stone-200 flex items-center justify-center text-muji-tech hover:bg-stone-100 shadow-sm active:scale-90 transition-all z-10"><i class="ph-bold ph-navigation-arrow text-sm"></i></button>
+                                                <span v-if="spot.category && spot.category !== '不分類'" class="absolute top-4 right-14 inline-flex items-center gap-1 bg-stone-50 text-stone-400 border border-stone-100 px-2 py-1 rounded-full text-[9px] font-bold tracking-wider"><i class="ph-bold ph-tag"></i>{{ spot.category }}</span>
                                                 
-                                                <div class="mb-3 pr-10 text-[16px] font-bold text-muji-ink tracking-wide leading-snug group-hover:text-muji-accent transition-colors">{{ spot.name || '未命名地點' }}</div>
+                                                <div class="mb-3 pr-24 text-[16px] font-bold text-muji-ink tracking-wide leading-snug group-hover:text-muji-accent transition-colors">{{ spot.name || '未命名地點' }}</div>
                                                 <div class="flex items-center justify-between gap-2 mb-3">
                                                     <div class="inline-flex items-center gap-2 bg-stone-50 border border-stone-100 rounded-lg px-2.5 py-1.5 text-muji-ink font-mono">
                                                         <i class="ph-bold ph-clock text-muji-sub text-[11px]"></i>
@@ -382,9 +383,6 @@
                                                     </div>
                                                 </div>
                                                 <div v-if="spot.desc" class="border-l-2 border-stone-200 pl-2.5 text-[11px] text-stone-500 leading-relaxed line-clamp-2 break-words">{{ spot.desc }}</div>
-                                                <div v-if="spot.category && spot.category !== '不分類'" class="mt-3 flex justify-end">
-                                                    <span class="inline-flex items-center gap-1 bg-stone-50 text-stone-400 border border-stone-100 px-2 py-1 rounded-full text-[9px] font-bold tracking-wider"><i class="ph-bold ph-tag"></i>{{ spot.category }}</span>
-                                                </div>
                                             </div>
                                             <div v-if="idx < currentDayItinerary.spots.length - 1" class="mt-6 mb-0 flex flex-wrap items-center justify-center gap-2 text-[10px] font-bold text-stone-500">
                                                 <i :class="['ph-bold', getTransportMode(spot.transportMode).icon, 'text-muji-tech']"></i>
