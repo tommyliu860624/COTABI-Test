@@ -373,7 +373,7 @@
                                                 <div class="mb-2 pr-10 text-[15px] font-bold text-muji-ink tracking-wide leading-tight group-hover:text-muji-accent transition-colors">{{ spot.name || '未命名地點' }}</div>
                                                 <div class="flex flex-wrap items-center gap-1.5 mb-2 text-muji-sub font-mono">
                                                     <span v-if="spot.category && spot.category !== '不分類'" class="inline-flex items-center gap-1 bg-stone-100 text-stone-500 px-2 py-1 rounded-full text-[9px] font-bold tracking-wider"><i class="ph-bold ph-tag"></i>{{ spot.category }}</span>
-                                                    <span class="inline-flex items-center gap-1 bg-stone-100 text-stone-500 px-2 py-1 rounded px-1.5 py-1 text-[10px] font-bold">
+                                                    <span class="inline-flex items-center gap-1 bg-stone-100 text-stone-500 px-1.5 py-1 rounded text-[10px] font-bold">
                                                         <i class="ph-bold ph-clock"></i>{{ spot.time }}<template v-if="getSpotEndTime(spot)">–{{ getSpotEndTime(spot) }}</template>
                                                     </span>
                                                     <span v-if="spot.fixedTime" class="text-[9px] bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-1 rounded font-bold">固定時間</span>
@@ -711,7 +711,7 @@
                         <div>
                             <p class="text-[10px] text-stone-400 font-bold mb-2 tracking-widest">前往下一地點的交通方式（選填）</p>
                             <div class="grid grid-cols-4 gap-2">
-                                <button v-for="mode in transportModes" :key="mode.id" type="button" @click="spotModal.spot.transportMode = mode.id; playSound('click')" class="flex flex-col items-center justify-center gap-1 py-2 rounded-lg border text-[9px] font-bold transition-all active:scale-95" :class="spotModal.spot.transportMode === mode.id ? 'bg-muji-ink text-white border-muji-ink' : 'bg-white text-stone-500 border-stone-200'">
+                                <button v-for="mode in transportModes" :key="mode.id" type="button" @click="spotModal.spot.transportMode = spotModal.spot.transportMode === mode.id ? '' : mode.id; playSound('click')" class="flex flex-col items-center justify-center gap-1 py-2 rounded-lg border text-[9px] font-bold transition-all active:scale-95" :class="spotModal.spot.transportMode === mode.id ? 'bg-muji-ink text-white border-muji-ink' : 'bg-white text-stone-500 border-stone-200'">
                                     <i :class="['ph-bold', mode.icon, 'text-base']"></i>{{ mode.label }}
                                 </button>
                             </div>
