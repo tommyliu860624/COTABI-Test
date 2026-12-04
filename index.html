@@ -366,31 +366,24 @@
                                             <div v-if="idx !== currentDayItinerary.spots.length - 1" class="absolute left-[9px] top-6 bottom-[-24px] w-0.5 bg-stone-200 z-0"></div>
                                             
                                             <!-- Spot Card (點擊卡片直接編輯) -->
-                                            <div @click="openSpotModal(activeDay, spot)" class="bg-white border border-stone-200 rounded-xl p-4 shadow-sm relative transition-all hover:border-stone-300 hover:shadow cursor-pointer group">
+                                            <div @click="openSpotModal(activeDay, spot)" class="bg-white border border-stone-200 rounded-xl p-3.5 shadow-sm relative transition-all hover:border-stone-300 hover:shadow cursor-pointer group">
                                                 <!-- 統一按鈕風格 -->
                                                 <button @click.stop="openMaps(spot.mapUrl || spot.name); playSound('click')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-stone-50 border border-stone-200 flex items-center justify-center text-muji-tech hover:bg-stone-100 shadow-sm active:scale-90 transition-all z-10"><i class="ph-bold ph-navigation-arrow text-sm"></i></button>
                                                 
-                                                <div class="flex justify-between items-start mb-2 pr-10">
-                                                    <div class="text-[15px] font-bold text-muji-ink tracking-wide leading-tight group-hover:text-muji-accent transition-colors">{{ spot.name || '未命名地點' }}</div>
+                                                <div class="mb-2 pr-10 text-[15px] font-bold text-muji-ink tracking-wide leading-tight group-hover:text-muji-accent transition-colors">{{ spot.name || '未命名地點' }}</div>
+                                                <div class="flex flex-wrap items-center gap-1.5 mb-2 text-muji-sub font-mono">
+                                                    <span v-if="spot.category && spot.category !== '不分類'" class="inline-flex items-center gap-1 bg-stone-100 text-stone-500 px-2 py-1 rounded-full text-[9px] font-bold tracking-wider"><i class="ph-bold ph-tag"></i>{{ spot.category }}</span>
+                                                    <span class="inline-flex items-center gap-1 bg-stone-100 text-stone-500 px-2 py-1 rounded px-1.5 py-1 text-[10px] font-bold">
+                                                        <i class="ph-bold ph-clock"></i>{{ spot.time }}<template v-if="getSpotEndTime(spot)">–{{ getSpotEndTime(spot) }}</template>
+                                                    </span>
+                                                    <span v-if="spot.fixedTime" class="text-[9px] bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-1 rounded font-bold">固定時間</span>
+                                                    <span v-if="hasSpotConflict(currentDayItinerary.spots, idx)" class="inline-flex items-center gap-1 text-[9px] text-red-500 font-bold"><i class="ph-bold ph-warning-circle"></i>時間重疊</span>
                                                 </div>
-                                                <div v-if="spot.category && spot.category !== '不分類'" class="mb-2.5">
-                                                    <span class="inline-flex items-center gap-1 bg-stone-100 text-stone-500 px-2 py-1 rounded-full text-[9px] font-bold tracking-wider"><i class="ph-bold ph-tag"></i>{{ spot.category }}</span>
-                                                </div>
-                                                <div class="flex flex-wrap items-center gap-2 mb-2.5 text-muji-sub font-mono">
-                                                    <div class="bg-stone-100 rounded px-1.5 py-0.5 flex items-center gap-1.5">
-                                                        <i class="ph-bold ph-clock text-[10px]"></i>
-                                                        <span class="text-[11px] font-bold">{{ spot.time }}<template v-if="getSpotEndTime(spot)">–{{ getSpotEndTime(spot) }}</template></span>
-                                                    </div>
-                                                    <span v-if="spot.fixedTime" class="text-[9px] bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded font-bold">固定時間</span>
-                                                </div>
-                                                <div v-if="hasSpotConflict(currentDayItinerary.spots, idx)" class="mb-2.5 flex items-center gap-1 text-[10px] text-red-500 font-bold"><i class="ph-bold ph-warning-circle"></i>與前一行程時間重疊</div>
-                                                
-                                                <div v-if="spot.desc" class="text-[11px] text-stone-500 leading-relaxed bg-stone-50/80 p-2.5 rounded-lg border border-stone-100">{{ spot.desc }}</div>
-                                                <div v-else class="text-[10px] text-stone-300 font-bold tracking-widest mt-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"><i class="ph-bold ph-pencil-simple"></i> 點擊編輯細節</div>
+                                                <div v-if="spot.desc" class="text-[11px] text-stone-500 leading-relaxed line-clamp-2 break-words">{{ spot.desc }}</div>
                                             </div>
                                             <div v-if="idx < currentDayItinerary.spots.length - 1" class="mt-2 mb-1 flex items-center gap-2 text-[10px] font-bold text-stone-500">
-                                                <i class="ph-bold ph-bus text-muji-tech"></i>
-                                                <span>{{ spot.transportToNext || '前往下一地點' }}</span>
+                                                <i :class="['ph-bold', getTransportMode(spot.transportMode).icon, 'text-muji-tech']"></i>
+                                                <span>{{ getTransportMode(spot.transportMode).label || spot.transportToNext || '前往下一地點' }}<template v-if="spot.transportMode && spot.transportToNext">・{{ spot.transportToNext }}</template></span>
                                                 <span v-if="getTransferGap(spot, currentDayItinerary.spots[idx + 1]) !== null" class="bg-stone-100 px-2 py-1 rounded-full text-muji-tech">可用轉移時間 {{ getTransferGap(spot, currentDayItinerary.spots[idx + 1]) }}</span>
                                             </div>
                                         </div>
@@ -716,8 +709,13 @@
                             </label>
                         </div>
                         <div>
-                            <p class="text-[10px] text-stone-400 font-bold mb-1 tracking-widest">前往下一地點的交通方式（選填）</p>
-                            <input v-model="spotModal.spot.transportToNext" placeholder="例如：搭乘中央線電車" class="w-full bg-white border border-stone-200 rounded px-3 py-3 text-sm shadow-inner-soft outline-none">
+                            <p class="text-[10px] text-stone-400 font-bold mb-2 tracking-widest">前往下一地點的交通方式（選填）</p>
+                            <div class="grid grid-cols-4 gap-2">
+                                <button v-for="mode in transportModes" :key="mode.id" type="button" @click="spotModal.spot.transportMode = mode.id; playSound('click')" class="flex flex-col items-center justify-center gap-1 py-2 rounded-lg border text-[9px] font-bold transition-all active:scale-95" :class="spotModal.spot.transportMode === mode.id ? 'bg-muji-ink text-white border-muji-ink' : 'bg-white text-stone-500 border-stone-200'">
+                                    <i :class="['ph-bold', mode.icon, 'text-base']"></i>{{ mode.label }}
+                                </button>
+                            </div>
+                            <input v-model="spotModal.spot.transportToNext" placeholder="路線或補充說明（選填）" class="w-full mt-2 bg-white border border-stone-200 rounded px-3 py-2.5 text-sm shadow-inner-soft outline-none">
                         </div>
                         <div>
                             <p class="text-[10px] text-stone-400 font-bold mb-2 tracking-widest">地點分類</p>
@@ -3466,6 +3464,17 @@
 
                 // Spot Edit Modal Logic
                 const spotCategories = ['不分類', '景點', '餐飲', '交通', '住宿', '購物', '其他'];
+                const transportModes = [
+                    { id: 'plane', label: '飛機', icon: 'ph-airplane' },
+                    { id: 'train', label: '火車／地鐵', icon: 'ph-train' },
+                    { id: 'bus', label: '公車', icon: 'ph-bus' },
+                    { id: 'walk', label: '步行', icon: 'ph-person-simple-walk' },
+                    { id: 'bike', label: '腳踏車', icon: 'ph-bicycle' },
+                    { id: 'taxi', label: '計程車', icon: 'ph-taxi' },
+                    { id: 'car', label: '汽車', icon: 'ph-car' },
+                    { id: 'boat', label: '船', icon: 'ph-boat' }
+                ];
+                const getTransportMode = (mode) => transportModes.find(item => item.id === mode) || { id: '', label: '', icon: 'ph-arrow-right' };
 
                 const spotTimeToMinutes = (time) => {
                     if (!/^\d{2}:\d{2}$/.test(time || '')) return null;
@@ -3946,7 +3955,7 @@
 
                 return {
                     showSplash, splashStep, mainScrollArea, textInputRef, activeTab, activeTripId, activeDay, tripViewMode, expenseViewMode, showSettings, copiedId, textModal, tripModal, categoryModal, flightModal, checklistResetModal, checklistItemModal, spotModal, memberModal, confirmModal, iconModal, viewportStyle, weatherTrendType, collapsedGroups, collapsedExpenses, calendarDate, currencyFrom, currencyTo, exchangeRate, isFetchingRate, rateUpdateStatus, calcExpression, checklistCategories, trips, locationName, weatherInfo, isFetchingWeather, locationUpdateStatus, vaultMembers, baseCurrency,
-                    activeTrip, currentDayItinerary, spotCategories, getSpotEndTime, hasSpotConflict, getTransferGap, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
+                    activeTrip, currentDayItinerary, spotCategories, transportModes, getTransportMode, getSpotEndTime, hasSpotConflict, getTransferGap, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
                     expenseModal, expenseCalcExpr, evaluatedExpenseAmt, hasExpenseOperator, exactRemainingAmt, receiptDiffAmount, getCalculatedExactAmount, expenseCategories, currentExpenseTags, tripExpensesGrouped, tripTotalExpenseBase, tripCategoryStats, getExpenseCategoryDef, handleExpenseCalc, openExpenseModal, appendExpenseNote, saveExpense, deleteExpense,
                     receiptInputRef, isScanningReceipt, receiptScanStatus, triggerReceiptCamera, handleReceiptUpload, itemAssigneeModal, openItemAssigneeModal, toggleItemAssignee, saveItemAssignee, getItemAssigneeText, getItemAssigneeClass, getAssigneeName,
                     tripMemberModal, openTripMemberModal, addTripMember, removeTripMember, settleUpModal, openSettleUpModal, copySettlementText,
