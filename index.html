@@ -388,6 +388,11 @@
                                                 <div v-if="spot.desc" class="text-[11px] text-stone-500 leading-relaxed bg-stone-50/80 p-2.5 rounded-lg border border-stone-100">{{ spot.desc }}</div>
                                                 <div v-else class="text-[10px] text-stone-300 font-bold tracking-widest mt-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"><i class="ph-bold ph-pencil-simple"></i> 點擊編輯細節</div>
                                             </div>
+                                            <div v-if="idx < currentDayItinerary.spots.length - 1" class="mt-2 mb-1 flex items-center gap-2 text-[10px] font-bold text-stone-500">
+                                                <i class="ph-bold ph-bus text-muji-tech"></i>
+                                                <span>{{ spot.transportToNext || '前往下一地點' }}</span>
+                                                <span v-if="getTransferGap(spot, currentDayItinerary.spots[idx + 1]) !== null" class="bg-stone-100 px-2 py-1 rounded-full text-muji-tech">可用轉移時間 {{ getTransferGap(spot, currentDayItinerary.spots[idx + 1]) }}</span>
+                                            </div>
                                         </div>
                                         
                                         <!-- 新增地點按鈕接續在列表底部 -->
@@ -709,6 +714,10 @@
                                 <input type="checkbox" v-model="spotModal.spot.fixedTime" class="accent-stone-800">
                                 固定時間（預約／班次）
                             </label>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-stone-400 font-bold mb-1 tracking-widest">前往下一地點的交通方式（選填）</p>
+                            <input v-model="spotModal.spot.transportToNext" placeholder="例如：搭乘中央線電車" class="w-full bg-white border border-stone-200 rounded px-3 py-3 text-sm shadow-inner-soft outline-none">
                         </div>
                         <div>
                             <p class="text-[10px] text-stone-400 font-bold mb-2 tracking-widest">地點分類</p>
@@ -3459,7 +3468,7 @@
                 const spotCategories = ['不分類', '景點', '餐飲', '交通', '住宿', '購物', '其他'];
 
                 const spotTimeToMinutes = (time) => {
-                    if (!/^\\d{2}:\\d{2}$/.test(time || '')) return null;
+                    if (!/^\d{2}:\d{2}$/.test(time || '')) return null;
                     const parts = time.split(':').map(Number);
                     return parts[0] < 24 && parts[1] < 60 ? parts[0] * 60 + parts[1] : null;
                 };
@@ -3477,6 +3486,16 @@
                     const end = start + duration;
                     const clock = String(Math.floor((end % 1440) / 60)).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0');
                     return end >= 1440 ? '翌日 ' + clock : clock;
+                };
+                const getTransferGap = (current, next) => {
+                    const nextStart = spotTimeToMinutes(next && next.time);
+                    const currentStart = spotTimeToMinutes(current && current.time);
+                    const duration = Number(current && current.durationMinutes);
+                    if (nextStart === null || currentStart === null || !current || current.durationMinutes == null || current.durationMinutes === '' || !Number.isFinite(duration)) return null;
+                    const gap = nextStart - (currentStart + duration);
+                    if (gap < 0) return null;
+                    if (gap === 0) return '無緩衝時間';
+                    return formatSpotDuration(gap);
                 };
                 const hasSpotConflict = (spots, index) => {
                     const current = spots && spots[index];
@@ -3927,7 +3946,7 @@
 
                 return {
                     showSplash, splashStep, mainScrollArea, textInputRef, activeTab, activeTripId, activeDay, tripViewMode, expenseViewMode, showSettings, copiedId, textModal, tripModal, categoryModal, flightModal, checklistResetModal, checklistItemModal, spotModal, memberModal, confirmModal, iconModal, viewportStyle, weatherTrendType, collapsedGroups, collapsedExpenses, calendarDate, currencyFrom, currencyTo, exchangeRate, isFetchingRate, rateUpdateStatus, calcExpression, checklistCategories, trips, locationName, weatherInfo, isFetchingWeather, locationUpdateStatus, vaultMembers, baseCurrency,
-                    activeTrip, currentDayItinerary, spotCategories, getSpotEndTime, hasSpotConflict, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
+                    activeTrip, currentDayItinerary, spotCategories, getSpotEndTime, hasSpotConflict, getTransferGap, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
                     expenseModal, expenseCalcExpr, evaluatedExpenseAmt, hasExpenseOperator, exactRemainingAmt, receiptDiffAmount, getCalculatedExactAmount, expenseCategories, currentExpenseTags, tripExpensesGrouped, tripTotalExpenseBase, tripCategoryStats, getExpenseCategoryDef, handleExpenseCalc, openExpenseModal, appendExpenseNote, saveExpense, deleteExpense,
                     receiptInputRef, isScanningReceipt, receiptScanStatus, triggerReceiptCamera, handleReceiptUpload, itemAssigneeModal, openItemAssigneeModal, toggleItemAssignee, saveItemAssignee, getItemAssigneeText, getItemAssigneeClass, getAssigneeName,
                     tripMemberModal, openTripMemberModal, addTripMember, removeTripMember, settleUpModal, openSettleUpModal, copySettlementText,
