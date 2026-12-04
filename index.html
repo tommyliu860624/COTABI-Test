@@ -376,12 +376,14 @@
                                                 <div v-if="spot.category && spot.category !== '不分類'" class="mb-2.5">
                                                     <span class="inline-flex items-center gap-1 bg-stone-100 text-stone-500 px-2 py-1 rounded-full text-[9px] font-bold tracking-wider"><i class="ph-bold ph-tag"></i>{{ spot.category }}</span>
                                                 </div>
-                                                <div class="flex items-center gap-2 mb-2.5 text-muji-sub font-mono">
+                                                <div class="flex flex-wrap items-center gap-2 mb-2.5 text-muji-sub font-mono">
                                                     <div class="bg-stone-100 rounded px-1.5 py-0.5 flex items-center gap-1.5">
                                                         <i class="ph-bold ph-clock text-[10px]"></i>
-                                                        <span class="text-[11px] font-bold">{{ spot.time }}</span>
+                                                        <span class="text-[11px] font-bold">{{ spot.time }}<template v-if="getSpotEndTime(spot)">–{{ getSpotEndTime(spot) }}</template></span>
                                                     </div>
+                                                    <span v-if="spot.fixedTime" class="text-[9px] bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded font-bold">固定時間</span>
                                                 </div>
+                                                <div v-if="hasSpotConflict(currentDayItinerary.spots, idx)" class="mb-2.5 flex items-center gap-1 text-[10px] text-red-500 font-bold"><i class="ph-bold ph-warning-circle"></i>與前一行程時間重疊</div>
                                                 
                                                 <div v-if="spot.desc" class="text-[11px] text-stone-500 leading-relaxed bg-stone-50/80 p-2.5 rounded-lg border border-stone-100">{{ spot.desc }}</div>
                                                 <div v-else class="text-[10px] text-stone-300 font-bold tracking-widest mt-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"><i class="ph-bold ph-pencil-simple"></i> 點擊編輯細節</div>
@@ -696,6 +698,17 @@
                                 <p class="text-[10px] text-stone-400 font-bold mb-1 tracking-widest">地點名稱</p>
                                 <input v-model="spotModal.spot.name" placeholder="例如：晴空塔" class="w-full bg-white border border-stone-200 rounded px-3 py-3 text-sm shadow-inner-soft outline-none">
                             </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <p class="text-[10px] text-stone-400 font-bold mb-1 tracking-widest">預計停留時間（分鐘）</p>
+                                <input type="number" min="0" max="1440" step="15" v-model.number="spotModal.spot.durationMinutes" placeholder="例如：120" class="w-full bg-white border border-stone-200 rounded px-3 py-3 text-sm shadow-inner-soft font-mono outline-none">
+                                <p v-if="getSpotEndTime(spotModal.spot)" class="text-[10px] text-stone-400 mt-1">預計結束：{{ getSpotEndTime(spotModal.spot) }}</p>
+                            </div>
+                            <label class="flex items-center gap-2 self-center bg-white border border-stone-200 rounded-lg px-3 py-3 text-[11px] text-stone-600 font-bold cursor-pointer">
+                                <input type="checkbox" v-model="spotModal.spot.fixedTime" class="accent-stone-800">
+                                固定時間（預約／班次）
+                            </label>
                         </div>
                         <div>
                             <p class="text-[10px] text-stone-400 font-bold mb-2 tracking-widest">地點分類</p>
@@ -3445,33 +3458,103 @@
                 // Spot Edit Modal Logic
                 const spotCategories = ['不分類', '景點', '餐飲', '交通', '住宿', '購物', '其他'];
 
+                const spotTimeToMinutes = (time) => {
+                    if (!/^\\d{2}:\\d{2}$/.test(time || '')) return null;
+                    const parts = time.split(':').map(Number);
+                    return parts[0] < 24 && parts[1] < 60 ? parts[0] * 60 + parts[1] : null;
+                };
+                const formatSpotDuration = (minutes) => {
+                    const value = Number(minutes);
+                    if (!Number.isFinite(value) || value < 0) return '';
+                    const hours = Math.floor(value / 60), remainder = value % 60;
+                    if (hours && remainder) return hours + '小時' + remainder + '分';
+                    return hours ? hours + '小時' : remainder + '分';
+                };
+                const getSpotEndTime = (spot) => {
+                    const start = spotTimeToMinutes(spot && spot.time);
+                    const duration = Number(spot && spot.durationMinutes);
+                    if (start === null || !spot || spot.durationMinutes === '' || spot.durationMinutes == null || !Number.isFinite(duration) || duration < 0) return '';
+                    const end = start + duration;
+                    const clock = String(Math.floor((end % 1440) / 60)).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0');
+                    return end >= 1440 ? '翌日 ' + clock : clock;
+                };
+                const hasSpotConflict = (spots, index) => {
+                    const current = spots && spots[index];
+                    const start = spotTimeToMinutes(current && current.time);
+                    if (!current || start === null) return false;
+                    return (spots || []).slice(0, index).some(previous => {
+                        const previousStart = spotTimeToMinutes(previous.time);
+                        const duration = Number(previous.durationMinutes);
+                        return previousStart !== null && previous.durationMinutes != null && previous.durationMinutes !== '' && Number.isFinite(duration) && previousStart + duration > start;
+                    });
+                };
+                const addMinutesToSpotTime = (time, minutes) => {
+                    const start = spotTimeToMinutes(time);
+                    if (start === null) return time;
+                    const value = (start + minutes) % 1440;
+                    return String(Math.floor(value / 60)).padStart(2, '0') + ':' + String(value % 60).padStart(2, '0');
+                };
                 const openSpotModal = (dayId, spot = null) => {
                     if (spot) {
                         spotModal.value = { show: true, mode: 'edit', dayId, spot: JSON.parse(JSON.stringify(spot)) };
                     } else {
-                        spotModal.value = { show: true, mode: 'add', dayId, spot: { id: `s-${Date.now()}-${Math.floor(Math.random()*1000)}`, time: '09:00', name: '', category: '', desc: '', mapUrl: '' } };
+                        spotModal.value = { show: true, mode: 'add', dayId, spot: { id: 's-' + Date.now() + '-' + Math.floor(Math.random()*1000), time: '09:00', durationMinutes: 60, fixedTime: false, name: '', category: '', desc: '', mapUrl: '' } };
                     }
                     playSound('pop');
                 };
-                
+
+                const commitSpotSave = (shiftFollowing = false) => {
+                    const trip = trips.value.find(t => t.id === activeTripId.value);
+                    const d = trip && trip.days.find(x => x.id === spotModal.value.dayId);
+                    if (!d) return;
+                    if (!spotModal.value.spot.name || spotModal.value.spot.name.trim() === '') spotModal.value.spot.name = '未命名地點';
+                    if (!d.spots) d.spots = [];
+                    if (spotModal.value.mode === 'add') {
+                        d.spots.push(spotModal.value.spot);
+                    } else {
+                        const idx = d.spots.findIndex(s => s.id === spotModal.value.spot.id);
+                        if (idx > -1) {
+                            const previous = d.spots[idx];
+                            const oldDuration = Number(previous.durationMinutes), newDuration = Number(spotModal.value.spot.durationMinutes);
+                            if (shiftFollowing && Number.isFinite(oldDuration) && Number.isFinite(newDuration) && newDuration > oldDuration) {
+                                const delay = newDuration - oldDuration;
+                                d.spots.slice(idx + 1).forEach(next => {
+                                    if (!next.fixedTime) next.time = addMinutesToSpotTime(next.time, delay);
+                                });
+                            }
+                            d.spots[idx] = spotModal.value.spot;
+                        }
+                    }
+                    d.spots.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+                    playSound('success');
+                    spotModal.value.show = false;
+                };
+
                 const saveSpot = () => {
                     const trip = trips.value.find(t => t.id === activeTripId.value);
-                    const d = trip?.days.find(x => x.id === spotModal.value.dayId);
-                    if (d) {
-                        if (!spotModal.value.spot.name || spotModal.value.spot.name.trim() === '') {
-                            spotModal.value.spot.name = '未命名地點';
+                    const d = trip && trip.days.find(x => x.id === spotModal.value.dayId);
+                    const spot = spotModal.value.spot;
+                    if (!d || !spot) return;
+                    if (spot.durationMinutes !== '' && spot.durationMinutes != null) {
+                        const duration = Number(spot.durationMinutes);
+                        if (!Number.isFinite(duration) || duration < 0 || duration > 1440) {
+                            playSound('error');
+                            return;
                         }
-                        if (spotModal.value.mode === 'add') {
-                            if (!d.spots) d.spots = [];
-                            d.spots.push(spotModal.value.spot);
-                        } else {
-                            const idx = d.spots.findIndex(s => s.id === spotModal.value.spot.id);
-                            if (idx > -1) d.spots[idx] = spotModal.value.spot;
-                        }
-                        d.spots.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-                        playSound('success');
+                        spot.durationMinutes = duration;
                     }
-                    spotModal.value.show = false;
+                    if (spotModal.value.mode === 'edit') {
+                        const idx = d.spots.findIndex(s => s.id === spot.id);
+                        const oldDuration = idx > -1 ? Number(d.spots[idx].durationMinutes) : NaN;
+                        const newDuration = Number(spot.durationMinutes);
+                        const hasFlexibleFollowing = idx > -1 && d.spots.slice(idx + 1).some(next => !next.fixedTime);
+                        if (hasFlexibleFollowing && Number.isFinite(oldDuration) && Number.isFinite(newDuration) && newDuration > oldDuration) {
+                            const delay = newDuration - oldDuration;
+                            requestConfirm('順延後續行程', '停留時間增加了' + formatSpotDuration(delay) + '。要順延後面的普通行程嗎？固定時間安排不會變動，若因此撞期 App 會顯示提醒。', () => commitSpotSave(true));
+                            return;
+                        }
+                    }
+                    commitSpotSave(false);
                 };
 
                 const deleteSpot = () => {
@@ -3844,11 +3927,11 @@
 
                 return {
                     showSplash, splashStep, mainScrollArea, textInputRef, activeTab, activeTripId, activeDay, tripViewMode, expenseViewMode, showSettings, copiedId, textModal, tripModal, categoryModal, flightModal, checklistResetModal, checklistItemModal, spotModal, memberModal, confirmModal, iconModal, viewportStyle, weatherTrendType, collapsedGroups, collapsedExpenses, calendarDate, currencyFrom, currencyTo, exchangeRate, isFetchingRate, rateUpdateStatus, calcExpression, checklistCategories, trips, locationName, weatherInfo, isFetchingWeather, locationUpdateStatus, vaultMembers, baseCurrency,
-                    activeTrip, currentDayItinerary, spotCategories, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
+                    activeTrip, currentDayItinerary, spotCategories, getSpotEndTime, hasSpotConflict, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
                     expenseModal, expenseCalcExpr, evaluatedExpenseAmt, hasExpenseOperator, exactRemainingAmt, receiptDiffAmount, getCalculatedExactAmount, expenseCategories, currentExpenseTags, tripExpensesGrouped, tripTotalExpenseBase, tripCategoryStats, getExpenseCategoryDef, handleExpenseCalc, openExpenseModal, appendExpenseNote, saveExpense, deleteExpense,
                     receiptInputRef, isScanningReceipt, receiptScanStatus, triggerReceiptCamera, handleReceiptUpload, itemAssigneeModal, openItemAssigneeModal, toggleItemAssignee, saveItemAssignee, getItemAssigneeText, getItemAssigneeClass, getAssigneeName,
                     tripMemberModal, openTripMemberModal, addTripMember, removeTripMember, settleUpModal, openSettleUpModal, copySettlementText,
-                    playSound, getCurrencySym, getTripDateRange, toggleGroup, toggleExpenseGroup, switchTab, openTrip, switchDay, calendarPrevMonth, calendarNextMonth, openTripModal, openEditTripModal, saveTripModal, deleteTrip, openFlightModal, addFlightLeg, removeFlightLeg, saveFlightInfo, openSpotModal, saveSpot, deleteSpot, addArea, removeArea, toggleCheck, openCategoryModal, saveCategory, deleteCategory, openChecklistReset, resetChecklist, openChecklistItemModal, saveChecklistItem, deleteChecklistItem, openIconSelector, selectIcon, openTextInput, saveTextInput, cancelTextInput, openMemberModal, saveMember, deleteMember, updateLocation, fetchExchangeRate, toggleCurrency, handleCalc, copyText, scrollToTop, openSettings, availableIcons, tabs, openMaps, getCategoryProgress, requestConfirm, execConfirm,
+                    playSound, getCurrencySym, getTripDateRange, toggleGroup, toggleExpenseGroup, switchTab, openTrip, switchDay, calendarPrevMonth, calendarNextMonth, openTripModal, openEditTripModal, saveTripModal, deleteTrip, openFlightModal, addFlightLeg, removeFlightLeg, saveFlightInfo, openSpotModal, saveSpot, commitSpotSave, deleteSpot, addArea, removeArea, toggleCheck, openCategoryModal, saveCategory, deleteCategory, openChecklistReset, resetChecklist, openChecklistItemModal, saveChecklistItem, deleteChecklistItem, openIconSelector, selectIcon, openTextInput, saveTextInput, cancelTextInput, openMemberModal, saveMember, deleteMember, updateLocation, fetchExchangeRate, toggleCurrency, handleCalc, copyText, scrollToTop, openSettings, availableIcons, tabs, openMaps, getCategoryProgress, requestConfirm, execConfirm,
                     translatorModal, transLanguages, transTop, transBottom, isTranslating, openTranslator, closeTranslator, toggleListen, userApiKey, tempApiKey, apiKeySaved, saveApiKey, showApiKey,
                     photoTranslatorModal, photoImage, isPhotoTranslating, photoTargetLang, photoResult, photoTranslatingStatus, photoInputRef, openPhotoTranslator, closePhotoTranslator, triggerCamera, handlePhotoUpload, doPhotoTranslate,
                     sizeModal, activeSizeTab, activeSizeRow, sizeData, openSizeModal, searchStandardIdx, searchValue, availableSearchValues, sizeTableBodyRef, findSizeRowFromValue, updateSearchFromRow, handleHorizontalScroll,
