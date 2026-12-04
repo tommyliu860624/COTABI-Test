@@ -1685,56 +1685,6 @@
     <script>
         const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
 
-        // 只允許數字與四則運算的算式解析器，不執行任意 JavaScript。
-        const evaluateCalculatorExpression = (source) => {
-            const expression = String(source).replace(/\s+/g, '');
-            if (!expression) return 0;
-            const tokens = expression.match(/\d+(?:\.\d*)?|\.\d+|[()+\-*/]/g);
-            if (!tokens || tokens.join('') !== expression) throw new Error('Invalid calculator expression');
-
-            let position = 0;
-            const parseExpression = () => {
-                let value = parseTerm();
-                while (tokens[position] === '+' || tokens[position] === '-') {
-                    const operator = tokens[position++];
-                    const next = parseTerm();
-                    value = operator === '+' ? value + next : value - next;
-                }
-                return value;
-            };
-            const parseTerm = () => {
-                let value = parsePrimary();
-                while (tokens[position] === '*' || tokens[position] === '/') {
-                    const operator = tokens[position++];
-                    const next = parsePrimary();
-                    value = operator === '*' ? value * next : value / next;
-                }
-                return value;
-            };
-            const parsePrimary = () => {
-                const token = tokens[position++];
-                if (token === '+' || token === '-') {
-                    const value = parsePrimary();
-                    return token === '-' ? -value : value;
-                }
-                if (token === '(') {
-                    const value = parseExpression();
-                    if (tokens[position++] !== ')') throw new Error('Unclosed calculator expression');
-                    return value;
-                }
-                if (!token || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) {
-                    throw new Error('Invalid calculator number');
-                }
-                return Number(token);
-            };
-
-            const result = parseExpression();
-            if (position !== tokens.length || !Number.isFinite(result)) {
-                throw new Error('Invalid calculator result');
-            }
-            return result;
-        };
-
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         let audioCtx;
         
@@ -2408,7 +2358,7 @@
 
                 const evaluatedExpenseAmt = computed(() => {
                     let val = 0;
-                    try { val = evaluateCalculatorExpression(expenseCalcExpr.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
+                    try { val = eval(expenseCalcExpr.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
                     return Number(val) || 0;
                 });
                 const hasExpenseOperator = computed(() => /[+\-*/]/.test(expenseCalcExpr.value));
@@ -2619,11 +2569,11 @@
                 });
 
                 const calculatedResultFormatted = computed(() => {
-                   let val = 0; try { val = evaluateCalculatorExpression(calcExpression.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
+                   let val = 0; try { val = eval(calcExpression.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
                    return (val * exchangeRate.value).toLocaleString('zh-TW', { maximumFractionDigits: 1 });
                 });
                 const evaluatedBaseFormatted = computed(() => {
-                   let val = 0; try { val = evaluateCalculatorExpression(calcExpression.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
+                   let val = 0; try { val = eval(calcExpression.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
                    return val.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
                 });
                 const currentDateShort = computed(() => `${new Date().getMonth()+1}月${new Date().getDate()}日`);
@@ -3031,7 +2981,7 @@
                         try {
                             let exp = expenseCalcExpr.value.replace(/[+\-*/.]$/, '');
                             if(!exp) exp = '0';
-                            expenseCalcExpr.value = evaluateCalculatorExpression(exp).toString();
+                            expenseCalcExpr.value = eval(exp).toString();
                         } catch(e) { expenseCalcExpr.value = ''; }
                     }
                     else {
@@ -3762,7 +3712,7 @@
                         try { 
                             let exp = calcExpression.value.replace(/[+\-*/.]$/, '');
                             if(!exp) exp = '0';
-                            calcExpression.value = evaluateCalculatorExpression(exp).toString(); 
+                            calcExpression.value = eval(exp).toString(); 
                         } catch(e) { calcExpression.value = ''; } 
                     } 
                     else { 
