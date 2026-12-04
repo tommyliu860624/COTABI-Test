@@ -373,7 +373,7 @@
                                                 <div class="flex justify-between items-start mb-2 pr-10">
                                                     <div class="text-[15px] font-bold text-muji-ink tracking-wide leading-tight group-hover:text-muji-accent transition-colors">{{ spot.name || '未命名地點' }}</div>
                                                 </div>
-                                                <div v-if="spot.category" class="mb-2.5">
+                                                <div v-if="spot.category && spot.category !== '不分類'" class="mb-2.5">
                                                     <span class="inline-flex items-center gap-1 bg-stone-100 text-stone-500 px-2 py-1 rounded-full text-[9px] font-bold tracking-wider"><i class="ph-bold ph-tag"></i>{{ spot.category }}</span>
                                                 </div>
                                                 <div class="flex items-center gap-2 mb-2.5 text-muji-sub font-mono">
@@ -3443,7 +3443,7 @@
                 };
 
                 // Spot Edit Modal Logic
-                const spotCategories = ['景點', '餐飲', '交通', '住宿', '購物', '其他'];
+                const spotCategories = ['不分類', '景點', '餐飲', '交通', '住宿', '購物', '其他'];
 
                 const openSpotModal = (dayId, spot = null) => {
                     if (spot) {
