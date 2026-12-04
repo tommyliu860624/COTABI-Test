@@ -231,8 +231,8 @@
                                     </select>
                                 </div>
                                 <div class="flex justify-end items-baseline gap-2">
-                                    <p class="text-stone-400 text-xs font-mono mb-1">{{ displayExpression }}</p>
-                                    <p class="text-muji-ink font-mono text-2xl font-bold leading-none">{{ hasOperatorInExpr ? evaluatedBaseFormatted : displayExpression }}</p>
+                                    <p v-if="hasOperatorInExpr" class="text-stone-400 text-xs font-mono mb-1">{{ displayExpression }}</p>
+                                    <p class="text-muji-ink font-mono text-2xl font-bold leading-none">{{ evaluatedBaseFormatted }}</p>
                                 </div>
                             </div>
 
@@ -2624,7 +2624,7 @@
                 });
                 const evaluatedBaseFormatted = computed(() => {
                    let val = 0; try { val = evaluateCalculatorExpression(calcExpression.value.replace(/[+\-*/.]$/, '') || '0'); } catch(e) { val = 0; }
-                   return val.toLocaleString('zh-TW', { maximumFractionDigits: 1 });
+                   return val.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
                 });
                 const currentDateShort = computed(() => `${new Date().getMonth()+1}月${new Date().getDate()}日`);
                 const currentDayOfWeek = computed(() => `星期${['日','一','二','三','四','五','六'][new Date().getDay()]}`);
