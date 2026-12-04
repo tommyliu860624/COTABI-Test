@@ -230,9 +230,9 @@
                                         <option v-for="c in currencyList" :key="c.code" :value="c.code">{{ c.code }} {{ c.name }}</option>
                                     </select>
                                 </div>
-                                <div class="flex justify-end items-baseline gap-2">
-                                    <p v-if="hasOperatorInExpr" class="text-stone-400 text-xs font-mono mb-1">{{ displayExpression }}</p>
-                                    <p class="text-muji-ink font-mono text-2xl font-bold leading-none">{{ evaluatedBaseFormatted }}</p>
+                                <div class="flex flex-wrap justify-end items-baseline gap-x-2 gap-y-1 min-w-0 w-full">
+                                    <p v-if="hasOperatorInExpr" :style="{ fontSize: getCalculatorFontSize(displayExpression, 12, 10) }" class="text-stone-400 font-mono mb-1 min-w-0 max-w-full break-all">{{ displayExpression }}</p>
+                                    <p :style="{ fontSize: getCalculatorFontSize(evaluatedBaseFormatted) }" class="text-muji-ink font-mono font-bold leading-tight min-w-0 max-w-full break-all text-right">{{ evaluatedBaseFormatted }}</p>
                                 </div>
                             </div>
 
@@ -245,9 +245,9 @@
                                         <option v-for="c in currencyList" :key="c.code" :value="c.code">{{ c.code }} {{ c.name }}</option>
                                     </select>
                                 </div>
-                                <div class="flex justify-end items-baseline gap-2">
-                                    <p class="text-stone-300 text-[10px] font-mono mb-1">計算結果</p>
-                                    <p class="text-muji-accent font-mono text-2xl font-bold leading-none">{{ calculatedResultFormatted }}</p>
+                                <div class="flex flex-wrap justify-end items-baseline gap-x-2 gap-y-1 min-w-0 w-full">
+                                    <p class="text-stone-300 text-[10px] font-mono mb-1 shrink-0">計算結果</p>
+                                    <p :style="{ fontSize: getCalculatorFontSize(calculatedResultFormatted) }" class="text-muji-accent font-mono font-bold leading-tight min-w-0 max-w-full break-all text-right">{{ calculatedResultFormatted }}</p>
                                 </div>
                             </div>
                         </div>
@@ -1109,7 +1109,7 @@
                             <div class="flex justify-between items-center mb-2">
                                 <p class="text-[10px] text-stone-400 font-bold tracking-widest font-mono">消費金額</p>
                                 <transition name="fade">
-                                    <p v-if="hasExpenseOperator" class="text-[10px] text-muji-accent font-bold font-mono">= {{ evaluatedExpenseAmt.toLocaleString('zh-TW') }}</p>
+                                    <p v-if="hasExpenseOperator" :style="{ fontSize: getCalculatorFontSize(evaluatedExpenseAmt.toLocaleString('zh-TW'), 10, 9) }" class="text-muji-accent font-bold font-mono min-w-0 max-w-[70%] break-all text-right leading-tight">= {{ evaluatedExpenseAmt.toLocaleString('zh-TW') }}</p>
                                 </transition>
                             </div>
                             <div class="flex items-end gap-3 border-b-2 border-stone-100 pb-2 mb-3">
@@ -1120,8 +1120,8 @@
                                     <i class="ph-bold ph-caret-down text-[10px] text-stone-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                                 </div>
                                 <!-- 取代原本的原生輸入框，改為顯示算式區塊 (避免原生鍵盤干擾) -->
-                                <div class="flex-1 w-full overflow-x-auto hide-scrollbar text-right">
-                                    <span class="text-4xl font-bold font-mono text-muji-ink">{{ expenseCalcExpr || '0' }}</span>
+                                <div class="flex-1 min-w-0 w-full text-right">
+                                    <span :style="{ fontSize: getCalculatorFontSize(expenseCalcExpr || '0', 36, 14) }" class="font-bold font-mono text-muji-ink max-w-full break-all leading-tight">{{ expenseCalcExpr || '0' }}</span>
                                 </div>
                             </div>
                             <!-- 專屬記帳計算機面板 -->
@@ -2353,6 +2353,10 @@
                 const activeTrip = computed(() => trips.value.find(t => t.id === activeTripId.value));
                 const currentDayItinerary = computed(() => activeTrip.value?.days.find(d => d.id === activeDay.value));
 
+                const getCalculatorFontSize = (value, maxPx = 32, minPx = 14) => {
+                    const length = Array.from(String(value ?? '')).length;
+                    return `${Math.max(minPx, Math.round(maxPx * Math.sqrt(14 / Math.max(14, length))))}px`;
+                };
                 const displayExpression = computed(() => calcExpression.value || '0');
                 const hasOperatorInExpr = computed(() => /[+\-*/]/.test(calcExpression.value));
 
@@ -3829,7 +3833,7 @@
 
                 return {
                     showSplash, splashStep, mainScrollArea, textInputRef, activeTab, activeTripId, activeDay, tripViewMode, expenseViewMode, showSettings, copiedId, textModal, tripModal, categoryModal, flightModal, checklistResetModal, checklistItemModal, spotModal, memberModal, confirmModal, iconModal, viewportStyle, weatherTrendType, collapsedGroups, collapsedExpenses, calendarDate, currencyFrom, currencyTo, exchangeRate, isFetchingRate, rateUpdateStatus, calcExpression, checklistCategories, trips, locationName, weatherInfo, isFetchingWeather, locationUpdateStatus, vaultMembers, baseCurrency,
-                    activeTrip, currentDayItinerary, displayExpression, hasOperatorInExpr, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
+                    activeTrip, currentDayItinerary, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
                     expenseModal, expenseCalcExpr, evaluatedExpenseAmt, hasExpenseOperator, exactRemainingAmt, receiptDiffAmount, getCalculatedExactAmount, expenseCategories, currentExpenseTags, tripExpensesGrouped, tripTotalExpenseBase, tripCategoryStats, getExpenseCategoryDef, handleExpenseCalc, openExpenseModal, appendExpenseNote, saveExpense, deleteExpense,
                     receiptInputRef, isScanningReceipt, receiptScanStatus, triggerReceiptCamera, handleReceiptUpload, itemAssigneeModal, openItemAssigneeModal, toggleItemAssignee, saveItemAssignee, getItemAssigneeText, getItemAssigneeClass, getAssigneeName,
                     tripMemberModal, openTripMemberModal, addTripMember, removeTripMember, settleUpModal, openSettleUpModal, copySettlementText,
