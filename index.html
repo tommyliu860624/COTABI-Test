@@ -384,8 +384,10 @@
                                                 </div>
                                                 <div v-if="spot.desc" class="border-l-2 border-stone-200 pl-2.5 text-[11px] text-stone-500 leading-relaxed line-clamp-2 break-words">{{ spot.desc }}</div>
                                             </div>
-                                            <div v-if="idx < currentDayItinerary.spots.length - 1" class="mt-6 mb-0 flex flex-wrap items-center justify-center gap-2 text-[10px] font-bold text-stone-500">
-                                                <i :class="['ph-bold', getTransportMode(spot.transportMode).icon, 'text-muji-tech']"></i>
+                                            <div v-if="idx < currentDayItinerary.spots.length - 1" class="relative mt-6 mb-0 flex flex-wrap items-center justify-start gap-2 pl-8 text-[10px] font-bold text-stone-500">
+                                                <span class="absolute left-0 w-5 h-5 rounded-full bg-white border-2 border-stone-200 text-muji-tech flex items-center justify-center z-10 shadow-sm">
+                                                    <i :class="['ph-bold', getTransportMode(spot.transportMode).icon, 'text-[9px]']"></i>
+                                                </span>
                                                 <span>{{ getTransportMode(spot.transportMode).label || spot.transportToNext || '前往下一地點' }}<template v-if="spot.transportMode && spot.transportToNext">・{{ spot.transportToNext }}</template></span>
                                                 <span v-if="getTransferGap(spot, currentDayItinerary.spots[idx + 1]) !== null" class="bg-stone-100 px-2 py-1 rounded-full text-muji-tech">可用轉移時間 {{ getTransferGap(spot, currentDayItinerary.spots[idx + 1]) }}</span>
                                             </div>
