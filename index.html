@@ -373,6 +373,9 @@
                                                 <div class="flex justify-between items-start mb-2 pr-10">
                                                     <div class="text-[15px] font-bold text-muji-ink tracking-wide leading-tight group-hover:text-muji-accent transition-colors">{{ spot.name || '未命名地點' }}</div>
                                                 </div>
+                                                <div v-if="spot.category" class="mb-2.5">
+                                                    <span class="inline-flex items-center gap-1 bg-stone-100 text-stone-500 px-2 py-1 rounded-full text-[9px] font-bold tracking-wider"><i class="ph-bold ph-tag"></i>{{ spot.category }}</span>
+                                                </div>
                                                 <div class="flex items-center gap-2 mb-2.5 text-muji-sub font-mono">
                                                     <div class="bg-stone-100 rounded px-1.5 py-0.5 flex items-center gap-1.5">
                                                         <i class="ph-bold ph-clock text-[10px]"></i>
@@ -692,6 +695,12 @@
                             <div class="flex-1 min-w-0">
                                 <p class="text-[10px] text-stone-400 font-bold mb-1 tracking-widest">地點名稱</p>
                                 <input v-model="spotModal.spot.name" placeholder="例如：晴空塔" class="w-full bg-white border border-stone-200 rounded px-3 py-3 text-sm shadow-inner-soft outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-stone-400 font-bold mb-2 tracking-widest">地點分類</p>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button v-for="category in spotCategories" :key="category" @click="spotModal.spot.category = category; playSound('click')" class="py-2.5 rounded-lg border text-[11px] font-bold tracking-wide transition-all active:scale-95" :class="spotModal.spot.category === category ? 'bg-muji-ink text-white border-muji-ink shadow-sm' : 'bg-white text-stone-500 border-stone-200 hover:bg-stone-50'">{{ category }}</button>
                             </div>
                         </div>
                         <div>
@@ -3434,11 +3443,13 @@
                 };
 
                 // Spot Edit Modal Logic
+                const spotCategories = ['景點', '餐飲', '交通', '住宿', '購物', '其他'];
+
                 const openSpotModal = (dayId, spot = null) => {
                     if (spot) {
                         spotModal.value = { show: true, mode: 'edit', dayId, spot: JSON.parse(JSON.stringify(spot)) };
                     } else {
-                        spotModal.value = { show: true, mode: 'add', dayId, spot: { id: `s-${Date.now()}-${Math.floor(Math.random()*1000)}`, time: '09:00', name: '', desc: '', mapUrl: '' } };
+                        spotModal.value = { show: true, mode: 'add', dayId, spot: { id: `s-${Date.now()}-${Math.floor(Math.random()*1000)}`, time: '09:00', name: '', category: '', desc: '', mapUrl: '' } };
                     }
                     playSound('pop');
                 };
@@ -3833,7 +3844,7 @@
 
                 return {
                     showSplash, splashStep, mainScrollArea, textInputRef, activeTab, activeTripId, activeDay, tripViewMode, expenseViewMode, showSettings, copiedId, textModal, tripModal, categoryModal, flightModal, checklistResetModal, checklistItemModal, spotModal, memberModal, confirmModal, iconModal, viewportStyle, weatherTrendType, collapsedGroups, collapsedExpenses, calendarDate, currencyFrom, currencyTo, exchangeRate, isFetchingRate, rateUpdateStatus, calcExpression, checklistCategories, trips, locationName, weatherInfo, isFetchingWeather, locationUpdateStatus, vaultMembers, baseCurrency,
-                    activeTrip, currentDayItinerary, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
+                    activeTrip, currentDayItinerary, spotCategories, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
                     expenseModal, expenseCalcExpr, evaluatedExpenseAmt, hasExpenseOperator, exactRemainingAmt, receiptDiffAmount, getCalculatedExactAmount, expenseCategories, currentExpenseTags, tripExpensesGrouped, tripTotalExpenseBase, tripCategoryStats, getExpenseCategoryDef, handleExpenseCalc, openExpenseModal, appendExpenseNote, saveExpense, deleteExpense,
                     receiptInputRef, isScanningReceipt, receiptScanStatus, triggerReceiptCamera, handleReceiptUpload, itemAssigneeModal, openItemAssigneeModal, toggleItemAssignee, saveItemAssignee, getItemAssigneeText, getItemAssigneeClass, getAssigneeName,
                     tripMemberModal, openTripMemberModal, addTripMember, removeTripMember, settleUpModal, openSettleUpModal, copySettlementText,
