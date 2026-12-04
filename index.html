@@ -369,7 +369,7 @@
                                             <div @click="openSpotModal(activeDay, spot)" class="bg-white border border-stone-200 rounded-xl p-3.5 shadow-sm relative transition-all hover:border-stone-300 hover:shadow cursor-pointer group">
                                                 <!-- 統一按鈕風格 -->
                                                 <button @click.stop="openMaps(spot.mapUrl || spot.name); playSound('click')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-stone-50 border border-stone-200 flex items-center justify-center text-muji-tech hover:bg-stone-100 shadow-sm active:scale-90 transition-all z-10"><i class="ph-bold ph-navigation-arrow text-sm"></i></button>
-                                                <span v-if="spot.category && spot.category !== '不分類'" class="absolute top-4 right-14 inline-flex items-center gap-1 bg-stone-50 text-stone-400 border border-stone-100 px-2 py-1 rounded-full text-[9px] font-bold tracking-wider"><i class="ph-bold ph-tag"></i>{{ spot.category }}</span>
+                                                <span v-if="spot.category && spot.category !== '不分類'" class="absolute top-4 right-14 inline-flex items-center gap-1 bg-stone-50 text-stone-400 border border-stone-100 px-2 py-1 rounded-full text-[9px] font-bold tracking-wider"><i :class="['ph-bold', getSpotCategoryIcon(spot.category)]"></i>{{ spot.category }}</span>
                                                 
                                                 <div class="mb-3 pr-24 text-[16px] font-bold text-muji-ink tracking-wide leading-snug group-hover:text-muji-accent transition-colors">{{ spot.name || '未命名地點' }}</div>
                                                 <div class="flex items-center justify-between gap-2 mb-3">
@@ -725,7 +725,7 @@
                         <div>
                             <p class="text-[10px] text-stone-400 font-bold mb-2 tracking-widest">地點分類</p>
                             <div class="grid grid-cols-3 gap-2">
-                                <button v-for="category in spotCategories" :key="category" @click="spotModal.spot.category = category; playSound('click')" class="py-2.5 rounded-lg border text-[11px] font-bold tracking-wide transition-all active:scale-95" :class="spotModal.spot.category === category ? 'bg-muji-ink text-white border-muji-ink shadow-sm' : 'bg-white text-stone-500 border-stone-200 hover:bg-stone-50'">{{ category }}</button>
+                                <button v-for="category in spotCategories" :key="category" @click="spotModal.spot.category = category; playSound('click')" class="py-2.5 rounded-lg border text-[11px] font-bold tracking-wide transition-all active:scale-95" :class="spotModal.spot.category === category ? 'bg-muji-ink text-white border-muji-ink shadow-sm' : 'bg-white text-stone-500 border-stone-200 hover:bg-stone-50'"><i :class="['ph-bold', getSpotCategoryIcon(category)]"></i> {{ category }}</button>
                             </div>
                         </div>
                         <div>
@@ -3469,6 +3469,15 @@
 
                 // Spot Edit Modal Logic
                 const spotCategories = ['不分類', '景點', '餐飲', '交通', '住宿', '購物', '其他'];
+                const getSpotCategoryIcon = (category) => ({
+                    '不分類': 'ph-circle-dashed',
+                    '景點': 'ph-map-pin',
+                    '餐飲': 'ph-fork-knife',
+                    '交通': 'ph-bus',
+                    '住宿': 'ph-bed',
+                    '購物': 'ph-shopping-bag',
+                    '其他': 'ph-dots-three-circle'
+                }[category] || 'ph-tag');
                 const transportModes = [
                     { id: 'plane', label: '飛機', icon: 'ph-airplane' },
                     { id: 'train', label: '火車／地鐵', icon: 'ph-train' },
@@ -3963,7 +3972,7 @@
 
                 return {
                     showSplash, splashStep, mainScrollArea, textInputRef, activeTab, activeTripId, activeDay, tripViewMode, expenseViewMode, showSettings, copiedId, textModal, tripModal, categoryModal, flightModal, checklistResetModal, checklistItemModal, spotModal, memberModal, confirmModal, iconModal, viewportStyle, weatherTrendType, collapsedGroups, collapsedExpenses, calendarDate, currencyFrom, currencyTo, exchangeRate, isFetchingRate, rateUpdateStatus, calcExpression, checklistCategories, trips, locationName, weatherInfo, isFetchingWeather, locationUpdateStatus, vaultMembers, baseCurrency,
-                    activeTrip, currentDayItinerary, spotCategories, transportModes, getTransportMode, getSpotEndTime, getSpotConflictDuration, formatSpotDuration, hasSpotConflict, getTransferGap, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
+                    activeTrip, currentDayItinerary, spotCategories, getSpotCategoryIcon, transportModes, getTransportMode, getSpotEndTime, getSpotConflictDuration, formatSpotDuration, hasSpotConflict, getTransferGap, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
                     expenseModal, expenseCalcExpr, evaluatedExpenseAmt, hasExpenseOperator, exactRemainingAmt, receiptDiffAmount, getCalculatedExactAmount, expenseCategories, currentExpenseTags, tripExpensesGrouped, tripTotalExpenseBase, tripCategoryStats, getExpenseCategoryDef, handleExpenseCalc, openExpenseModal, appendExpenseNote, saveExpense, deleteExpense,
                     receiptInputRef, isScanningReceipt, receiptScanStatus, triggerReceiptCamera, handleReceiptUpload, itemAssigneeModal, openItemAssigneeModal, toggleItemAssignee, saveItemAssignee, getItemAssigneeText, getItemAssigneeClass, getAssigneeName,
                     tripMemberModal, openTripMemberModal, addTripMember, removeTripMember, settleUpModal, openSettleUpModal, copySettlementText,
