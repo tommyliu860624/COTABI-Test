@@ -379,7 +379,7 @@
                                                     </div>
                                                     <div class="flex items-center gap-1.5 shrink-0">
                                                         <span v-if="spot.fixedTime" class="text-[9px] bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-1 rounded-full font-bold">固定時間</span>
-                                                        <span v-if="hasSpotConflict(currentDayItinerary.spots, idx)" class="inline-flex items-center gap-1 text-[9px] text-red-500 font-bold"><i class="ph-bold ph-warning-circle"></i>時間重疊</span>
+                                                        <span v-if="hasSpotConflict(currentDayItinerary.spots, idx)" class="inline-flex items-center gap-1 text-[9px] text-red-500 font-bold"><i class="ph-bold ph-warning-circle"></i>超時 {{ formatSpotDuration(getSpotConflictDuration(currentDayItinerary.spots, idx)) }}</span>
                                                     </div>
                                                 </div>
                                                 <div v-if="spot.desc" class="border-l-2 border-stone-200 pl-2.5 text-[11px] text-stone-500 leading-relaxed line-clamp-2 break-words">{{ spot.desc }}</div>
@@ -3511,16 +3511,19 @@
                     if (gap === 0) return '無緩衝時間';
                     return formatSpotDuration(gap);
                 };
-                const hasSpotConflict = (spots, index) => {
+                const getSpotConflictDuration = (spots, index) => {
                     const current = spots && spots[index];
                     const start = spotTimeToMinutes(current && current.time);
-                    if (!current || start === null) return false;
-                    return (spots || []).slice(0, index).some(previous => {
+                    if (!current || start === null) return 0;
+                    const latestPreviousEnd = (spots || []).slice(0, index).reduce((latestEnd, previous) => {
                         const previousStart = spotTimeToMinutes(previous.time);
                         const duration = Number(previous.durationMinutes);
-                        return previousStart !== null && previous.durationMinutes != null && previous.durationMinutes !== '' && Number.isFinite(duration) && previousStart + duration > start;
-                    });
+                        if (previousStart === null || previous.durationMinutes == null || previous.durationMinutes === '' || !Number.isFinite(duration)) return latestEnd;
+                        return Math.max(latestEnd, previousStart + duration);
+                    }, -1);
+                    return Math.max(0, latestPreviousEnd - start);
                 };
+                const hasSpotConflict = (spots, index) => getSpotConflictDuration(spots, index) > 0;
                 const addMinutesToSpotTime = (time, minutes) => {
                     const start = spotTimeToMinutes(time);
                     if (start === null) return time;
@@ -3960,7 +3963,7 @@
 
                 return {
                     showSplash, splashStep, mainScrollArea, textInputRef, activeTab, activeTripId, activeDay, tripViewMode, expenseViewMode, showSettings, copiedId, textModal, tripModal, categoryModal, flightModal, checklistResetModal, checklistItemModal, spotModal, memberModal, confirmModal, iconModal, viewportStyle, weatherTrendType, collapsedGroups, collapsedExpenses, calendarDate, currencyFrom, currencyTo, exchangeRate, isFetchingRate, rateUpdateStatus, calcExpression, checklistCategories, trips, locationName, weatherInfo, isFetchingWeather, locationUpdateStatus, vaultMembers, baseCurrency,
-                    activeTrip, currentDayItinerary, spotCategories, transportModes, getTransportMode, getSpotEndTime, hasSpotConflict, getTransferGap, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
+                    activeTrip, currentDayItinerary, spotCategories, transportModes, getTransportMode, getSpotEndTime, getSpotConflictDuration, formatSpotDuration, hasSpotConflict, getTransferGap, displayExpression, hasOperatorInExpr, getCalculatorFontSize, weatherTrend, categorizedTrips, calendarYear, calendarMonth, calendarDays, calculatedResultFormatted, evaluatedBaseFormatted, currentDateShort, currentDayOfWeek, greetingText, currencyList, formatDayTab, isFlightPassed,
                     expenseModal, expenseCalcExpr, evaluatedExpenseAmt, hasExpenseOperator, exactRemainingAmt, receiptDiffAmount, getCalculatedExactAmount, expenseCategories, currentExpenseTags, tripExpensesGrouped, tripTotalExpenseBase, tripCategoryStats, getExpenseCategoryDef, handleExpenseCalc, openExpenseModal, appendExpenseNote, saveExpense, deleteExpense,
                     receiptInputRef, isScanningReceipt, receiptScanStatus, triggerReceiptCamera, handleReceiptUpload, itemAssigneeModal, openItemAssigneeModal, toggleItemAssignee, saveItemAssignee, getItemAssigneeText, getItemAssigneeClass, getAssigneeName,
                     tripMemberModal, openTripMemberModal, addTripMember, removeTripMember, settleUpModal, openSettleUpModal, copySettlementText,
